@@ -174,11 +174,11 @@ export function handleRequest(req, res) {
     }
   }
   {
-    const fl = /^\/floors\/([a-z0-9_]+\.png)$/.exec(p);
+    const fl = /^\/floors\/([a-z0-9_]+\.(png|webp))$/.exec(p);   // .webp = EF Hunt painted tiles (2026-11-03)
     if (fl) {
       return fs.readFile(path.join(__dirname, "floors", fl[1]), (e, buf) => {
         if (e) { res.writeHead(404); return res.end(); }
-        res.writeHead(200, { "content-type": "image/png", "cache-control": "public,max-age=604800", "access-control-allow-origin": "*" });
+        res.writeHead(200, { "content-type": fl[2] === "webp" ? "image/webp" : "image/png", "cache-control": "public,max-age=604800", "access-control-allow-origin": "*" });
         res.end(buf);
       });
     }

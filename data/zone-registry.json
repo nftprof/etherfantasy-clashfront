@@ -1,5 +1,34 @@
 {
   "_meta": {
+    "look": {
+      "_note": "ZONE LOOK PRESETS (EF Hunt 'E = C on A', owner 2026-10-29; values from Hunt build/worlddata/look.json v1.8 @ etherfantasy-hunt 4f66419, via MOBA HANDOFF/HUNT-LOOK-ALIGNMENT.md §2.1/§4.1 and clashfront docs/maps/EF-HUNT-MAP-GRAPHICS-REQUIREMENTS.md §1.1). CF owns the per-zone choice (one look per continent = the brand rule); the values are Hunt's. map-service attaches the resolved preset to every render manifest as `manifest.look` (+ `floorSet:'painted'`, + `biome.painted` where a judged painted tile exists) — maps/look.js. Resolution: byPalette (lava palettes) > byZone > default. Colours are Hunt's LINEAR-OUT values: a consumer on sRGB+ACES converts unlit tints (HUNT-LOOK-ALIGNMENT §2.3); fog/background carry over as-is. Retune values here only; never in a consumer.",
+      "source": "etherfantasy-hunt build/worlddata/look.json v1.8 @ 4f66419",
+      "colorSpace": "hunt-linear-out",
+      "default": "wilds_teal",
+      "presets": {
+        "carnival_dusk": { "huntZone": "town", "fog": "#2a2a3a", "fogDensity": 0.0075, "hemi": { "sky": "#8a93b0", "ground": "#2a2420" }, "rim": "#ffd34d", "grade": { "tint": [1.05, 1.0, 0.94], "contrast": 1.08, "saturation": 1.0, "vignette": 0.32 }, "sky": ["#8a93b0", "#2a2a3a"], "lanternTint": "#ffc46a" },
+        "wilds_teal": { "huntZone": "wild", "fog": "#0f2b2e", "fogDensity": 0.0065, "hemi": { "sky": "#6fd6c8", "ground": "#0d1a1c" }, "rim": "#9fe8dc", "grade": { "tint": [0.95, 1.04, 1.02], "contrast": 1.06, "saturation": 1.0, "vignette": 0.36 }, "sky": ["#6fd6c8", "#0f2b2e"], "lanternTint": "#ffc46a", "godrays": "#e6fff6" },
+        "throne_ember": { "huntZone": "arena", "fog": "#161210", "fogDensity": 0.0095, "hemi": { "sky": "#b07050", "ground": "#140c08" }, "rim": "#ff9d6b", "grade": { "tint": [1.05, 0.97, 0.92], "contrast": 1.12, "saturation": 1.0, "vignette": 0.42 }, "sky": ["#b07050", "#161210"], "lanternTint": "#ffc46a", "realm": { "fog": "#0b0608", "fogDensity": 0.0105, "hemi": { "sky": "#ff7a3a", "ground": "#140608" }, "grade": { "tint": [1.08, 0.95, 0.9], "contrast": 1.12, "saturation": 1.08, "vignette": 0.4 } } }
+      },
+      "byZone": { "ENT": "carnival_dusk", "HUB": "carnival_dusk", "CGI": "carnival_dusk", "KOL": "carnival_dusk", "EDU": "wilds_teal", "BUS": "wilds_teal", "HS1": "wilds_teal", "HS3": "wilds_teal", "HS2": "throne_ember", "UW1": "throne_ember", "UW2": "throne_ember", "UW3": "throne_ember" },
+      "byPalette": { "volcanic": "throne_ember", "ashen": "throne_ember" },
+      "shared": {
+        "water": { "deep": "#0e1f2a", "dim": 0.45, "dimArena": 0.78, "opacity": 0.86, "bankM": 2.5 },
+        "lava": { "crack": "#ff7a1e", "halo": "#ff4010", "glow": 1.4, "crustRubble": "#2b2428" },
+        "lamp": { "pool": "#ffc46a", "poolGain": 2.1, "poolRadiusM": 9.5, "glowSize": 2.2, "pointLightCap": 4 },
+        "paths": { "road": "#d2c8bd", "stairs": "#bdb6ae", "widthM": 4.8, "edgeM": 1.1, "vergeM": 0.7 },
+        "bloom": { "threshold": 0.85, "strength": 0.6, "radius": 0.4 }
+      },
+      "floors": {
+        "_note": "PAINTED TILES per palette (HUNT-LOOK-ALIGNMENT §3.1/§4.2): seamless 1K WebP, light painted in, no normal/roughness maps; sampled at a fixed size in metres → floorRepeat = 322 m arena ÷ tileM. Only tiles Hunt's judge has passed are mapped; every other palette keeps today's floor until an E version is judged (grass, packed earth, sea rock; tundra/swamp have none). Sub-parcel grounds (town setts on squares + built roads, wild slate on ruin floors/plateaus) need ground-transition masks — a generator follow-up, see docs/maps/HUNT-LOOK-ADOPTION.md.",
+        "tiles": {
+          "ground_town_e": { "tileM": 6, "ext": "webp", "use": "town and castle squares, built roads (sub-parcel — needs masks)" },
+          "ground_wild_e": { "tileM": 24, "ext": "webp", "use": "ruin floors, stone plateaus (sub-parcel — needs masks)" },
+          "ground_basalt_e": { "tileM": 24, "ext": "webp", "use": "volcanic / ashen grounds, boss lairs; 8 m on small realm floors" }
+        },
+        "byPalette": { "volcanic": "ground_basalt_e", "ashen": "ground_basalt_e" }
+      }
+    },
     "title": "Clash Front canonical zone registry",
     "purpose": "Generator + sim input. The base pass reads biomeFamily/palettes/primaryElements (biome derives from zone+position); the seed pass reads family/strengthMultiplier/zoneAvgStrength (wild sizing). CF main session reads zoneId + zoneAvgStrength + family/multiplier.",
     "author": "Map-maker session, 2026-07-07",

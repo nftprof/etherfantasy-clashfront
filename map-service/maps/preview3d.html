@@ -131,7 +131,14 @@ if(parity){
   // unless seeded… we need a marker instead") — keep them out of the module's solid placeholder
   // render and draw ghost spot-markers below. Castle towers stay real (they ARE built).
   bf=EF_BATTLEFIELD.buildBattlefield(scene,{manifest:{...man,fountains:[],...(EXPORT?{scatter:[]}:{}),...(THEMES||EXPORT?{trees:[],rocks:[]}:{})},THREE,floorsBase:"/floors/",addLights:true,addFog:true,groundStride:GSTRIDE,
+    style:q.get("style")==="painted"?"painted":"legacy",   // EF Hunt look toggle (?style=painted) — default stays legacy until the parity sign-off (EF-HUNT-MAP-GRAPHICS-REQUIREMENTS §5)
     structures:EXPORT?[]:(a.structures||[]).filter(s=>s.kind!=="WALL"&&!isCastleAnchor(s)&&s.kind!=="TOWER"&&s.kind!=="LANDING_PAD"&&s.kind!=="PIER")});
+  // painted look: Hunt's FogExp2 densities are tuned for its ~50 m follow camera (HUNT-LOOK-ALIGNMENT §3.6);
+  // the designer orbits far out, so keep Hunt's fog FRACTION at the focus instead of its raw density —
+  // re-scaled every frame the orbit distance changes. The renderer keeps Hunt's numbers untouched.
+  if(scene.fog&&scene.fog.isFogExp2){const d0=scene.fog.density,FOCUS_M=50;
+    const fit=()=>{scene.fog.density=d0*FOCUS_M/Math.max(FOCUS_M,cam.position.distanceTo(ctl.target));};
+    fit();ctl.addEventListener("change",fit);}
   (EXPORT?[]:(a.structures||[]).filter(s=>s.kind==="TOWER"&&!isCastleAnchor(s))).forEach(s=>{
     const col=s.side==="ATTACKER"?0x4a86e8:s.side==="DEFENDER"?0xd8534a:0xd8a340;
     const g=new THREE.Group();

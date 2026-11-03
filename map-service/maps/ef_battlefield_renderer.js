@@ -133,6 +133,14 @@ function buildBattlefield(scene, opts){
   var M = opts.manifest;
   if (!M || !M.grid || !M.height) throw new Error('EF_BATTLEFIELD: manifest required (run battlefield_converter.cjs)');
   var floorsBase = opts.floorsBase || 'floors/';
+  /* STYLE (2026-11-03, EF Hunt "E = C on A" — HUNT-LOOK-ALIGNMENT.md, EF-HUNT-MAP-GRAPHICS-REQUIREMENTS §2):
+     opts.style === 'painted' reads the ADDITIVE manifest fields map-service attaches (maps/look.js):
+     biome.painted → the painted tile (its own ext + floorRepeat, no splotch bake, white tint), look.fog/
+     fogDensity → FogExp2, look.hemi/rim → the light rig. Absent fields or style !== 'painted' = the legacy
+     look, byte-identical. A missing painted tile falls back to the legacy floor at load time. */
+  var PAINTED = opts.style === 'painted';
+  var PF = PAINTED && M.biome && M.biome.painted ? M.biome.painted : null;
+  var LOOK = PAINTED && M.look ? M.look : null;
 
   var root = new THREE.Group(); root.name = 'EF_BATTLEFIELD';
   var _geos = [], _texs = [], _mats = [];
@@ -184,7 +192,7 @@ function buildBattlefield(scene, opts){
          muddy it; keep only the neutral fine luminance grain. */
       var fine = noise(x-700,z+400,12);
       var r=1,g=1,b=1;
-      if (M.biome.bake !== 'none'){
+      if ((PF ? 'none' : M.biome.bake) !== 'none'){
         var big  = 0.62*noise(x,z,82) + 0.38*noise(x+1500,z-900,31);
         var dirt = smooth(TUNED.DIRT_EDGE[0], TUNED.DIRT_EDGE[1], big);
         var mead = smooth(TUNED.MEAD_EDGE[0], TUNED.MEAD_EDGE[1], big);
@@ -215,17 +223,26 @@ function buildBattlefield(scene, opts){
     geo.setIndex(idx); geo.computeVertexNormals();
 
     /* --- L2: the photographic floor, tiled deliberately "wrong" --- */
-    var tex = keepT(new THREE.TextureLoader().load(floorsBase + M.biome.floor + '.png'));
+    var _legacyUrl = floorsBase + M.biome.floor + '.png';
+    var tex = keepT(new THREE.TextureLoader().load(PF ? floorsBase + PF.floor + '.' + (PF.ext || 'webp') : _legacyUrl,
+      undefined, undefined, PF ? function(){            /* painted tile not deployed yet → legacy floor */
+        new THREE.TextureLoader().load(_legacyUrl, function(t2){
+          tex.image = t2.image; tex.needsUpdate = true;
+          var lr = (M.biome.floorRepeat && M.biome.floorRepeat.length===2) ? M.biome.floorRepeat : TUNED.FLOOR_REPEAT;
+          tex.repeat.set(lr[0], lr[1]); tex.rotation = TUNED.FLOOR_ROTATION;
+        });
+      } : undefined));
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    var _fr = (M.biome.floorRepeat && M.biome.floorRepeat.length===2) ? M.biome.floorRepeat : TUNED.FLOOR_REPEAT;
+    var _fr = (PF && PF.floorRepeat && PF.floorRepeat.length===2) ? PF.floorRepeat
+            : (M.biome.floorRepeat && M.biome.floorRepeat.length===2) ? M.biome.floorRepeat : TUNED.FLOOR_REPEAT;
     tex.repeat.set(_fr[0], _fr[1]);
     tex.center.set(0.5,0.5);
-    tex.rotation = TUNED.FLOOR_ROTATION;
+    tex.rotation = PF ? 0 : TUNED.FLOOR_ROTATION;      /* painted tiles: true scale, no "wrong" tiling */
     tex.anisotropy = TUNED.FLOOR_ANISO;
     if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
 
     var mat = keepM(new THREE.MeshLambertMaterial({
-      map: tex, color: M.biome.dry, vertexColors: true   /* near-white biome tint lets the photo read true */
+      map: tex, color: PF ? (PF.dry != null ? PF.dry : 0xffffff) : M.biome.dry, vertexColors: true   /* near-white biome tint lets the photo read true */
     }));
     var mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = false; mesh.renderOrder = 0;
@@ -266,6 +283,10 @@ function buildBattlefield(scene, opts){
     if (DREAM){
       fogCol = new THREE.Color(M.biome.sky);
       scene.fog = new THREE.Fog(fogCol.getHex(), TUNED.FOG_NEAR*1.7, TUNED.FOG_FAR*2.3);
+    } else if (LOOK && LOOK.fog){
+      /* painted: the zone's own air (Hunt §2.1) — FogExp2 at the zone density; hex carried as-is (§2.3) */
+      fogCol = new THREE.Color(LOOK.fog);
+      scene.fog = new THREE.FogExp2(fogCol.getHex(), LOOK.fogDensity || 0.0075);
     } else {
       fogCol = new THREE.Color(TUNED.FOG_COLOR);
       if (M.biome.fog != null) fogCol.lerp(new THREE.Color(M.biome.fog), TUNED.BIOME_FOG_MIX);
@@ -277,7 +298,9 @@ function buildBattlefield(scene, opts){
   if (opts.addLights !== false){
     var hemi = DREAM
       ? new THREE.HemisphereLight(0xfff0e2, 0xe8c4d6, 0.82)
-      : new THREE.HemisphereLight(TUNED.HEMI.sky, TUNED.HEMI.ground, TUNED.HEMI.intensity);
+      : (LOOK && LOOK.hemi)
+        ? new THREE.HemisphereLight(new THREE.Color(LOOK.hemi.sky).getHex(), new THREE.Color(LOOK.hemi.ground).getHex(), TUNED.HEMI.intensity)
+        : new THREE.HemisphereLight(TUNED.HEMI.sky, TUNED.HEMI.ground, TUNED.HEMI.intensity);
     var sun  = DREAM
       ? new THREE.DirectionalLight(0xffe4c0, 0.72)
       : new THREE.DirectionalLight(TUNED.SUN.color, TUNED.SUN.intensity);
@@ -287,7 +310,7 @@ function buildBattlefield(scene, opts){
        Fills default to their offsets around the arena centre; a hero-follow host calls
        bf.setFocus(x,z) each frame to keep the subject inside the coloured pool. */
     var R = TUNED.RIM;
-    _rim = new THREE.DirectionalLight(R.color, R.intensity);
+    _rim = new THREE.DirectionalLight(LOOK && LOOK.rim ? new THREE.Color(LOOK.rim).getHex() : R.color, R.intensity);
     _rim.position.set(R.pos[0], R.pos[1], R.pos[2]); root.add(_rim);
     TUNED.FILLS.forEach(function(F){
       var pl = new THREE.PointLight(F.color, F.intensity, F.dist, 2);

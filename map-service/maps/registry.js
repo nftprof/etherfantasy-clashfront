@@ -9,6 +9,7 @@ import { createRequire } from "module";
 import { generate, seedFor, GEN_VERSION } from "./generate.js";
 import { simulate } from "./simulate.js";
 import { renderThumb } from "./thumb.js";
+import { attachLook } from "./look.js";
 // fallback-chain version (worldfield.estateParcel): bump when the chain gains variants, so UNAPPROVED
 // seed rows settled under a shorter chain get one retry (ensureDesign). 1 = fort ladder only;
 // 2 = + bare last-resort variants (2026-10-26).
@@ -70,7 +71,8 @@ export function readArtifact(parcelId, version = null) {
 // Immutable per designVersion+CONV_REV → compute once. CONV_REV bumps when the converter's
 // palette/biome tables change (r2: ember row + tundra frost floor, 2026-09-02) so stale caches
 // on deployed boxes regenerate without touching designVersion.
-const CONV_REV = 3;
+// r4 (2026-11-03): manifests carry the EF Hunt look (`look`, `floorSet`, `biome.painted`) — maps/look.js.
+const CONV_REV = 4;
 
 // artifact → engine-ready manifest via the vendored converter, with the contract hardening
 // (MOBA fixes 1+3: designVersion + siege block attached HERE so the engine-team's vendored
@@ -85,6 +87,7 @@ export function convertArtifact(art, parcelId, v = art?.meta?.designVersion ?? 0
   if (m && !m.error) {
     if (m.designVersion == null) m.designVersion = v;
     if (art.siege && !m.siege) m.siege = art.siege;
+    attachLook(m, parcelId);   // EF Hunt look (zone preset, painted floor) — additive, maps/look.js
   }
   return m;
 }
