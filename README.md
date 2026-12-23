@@ -1,3 +1,8 @@
+> # Moved: do not update this copy
+>
+> Clash Front moved to Mons Studio on 23 December 2026. This copy is frozen and out of date.
+> Do not push, open pull requests or deploy from here.
+
 # EtherFantasy MOBA
 
 Browser-based 3D MOBA (Three.js) + its authoritative multiplayer game server, for the
